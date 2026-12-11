@@ -276,6 +276,11 @@ h1 { text-align: center; margin: 0; }
     🎃 Halloween
   </button>
 
+  <button class="tab" id="tabBtnNavidad"
+          onclick="showTab('navidad')">
+    🎄 Navidad
+  </button>
+
   <button class="tab" id="tabBtnDormir"
           onclick="showTab('dormir')">
     🌙 Música para dormir
@@ -375,6 +380,25 @@ h1 { text-align: center; margin: 0; }
   <div class="indicator" id="activeSongHalloween">
     Ninguna canción seleccionada
   </div>
+</section>
+
+<!-- NAVIDAD -->
+<section id="tabNavidad" hidden>
+  <h2>🎄 Música de Navidad</h2>
+  <p class="help">
+    Música navideña. Añade los archivos MP3 a la carpeta music/navidad/
+    de GitHub y aparecerán en esta sección.
+  </p>
+  <div class="search">
+    <input id="searchNavidad" placeholder="Buscar música de Navidad...">
+  </div>
+  <div class="controls">
+    <button id="reloadNavidad">🔄 Actualizar lista</button>
+    <button id="loopNavidad">LOOP NAVIDAD: OFF</button>
+  </div>
+  <div id="estadoNavidad" class="message">🎄 Preparando la lista de Navidad...</div>
+  <div class="music-list" id="musicListNavidad"></div>
+  <div class="indicator" id="activeSongNavidad">Ninguna canción seleccionada</div>
 </section>
 
 <!-- MÚSICA PARA DORMIR -->
@@ -629,6 +653,10 @@ const cancionesHalloween = [
   "xabirain.mp3",
 ];
 
+const cancionesNavidad = [
+  { archivo: "navidad/We Wish You a Merry Christmas (Instrumental Jazz) - E's Jammy Jams.mp3", titulo: "We Wish You a Merry Christmas (Instrumental Jazz) - E's Jammy Jams" }
+];
+
 /* =====================================================
    MÚSICA PARA DORMIR Y RELAJARSE
    ===================================================== */
@@ -661,6 +689,11 @@ const activeSongHalloween = document.getElementById("activeSongHalloween");
 const searchHalloween = document.getElementById("searchHalloween");
 const estadoHalloween = document.getElementById("estadoHalloween");
 
+const musicListNavidad = document.getElementById("musicListNavidad");
+const activeSongNavidad = document.getElementById("activeSongNavidad");
+const searchNavidad = document.getElementById("searchNavidad");
+const estadoNavidad = document.getElementById("estadoNavidad");
+
 const musicListDormir = document.getElementById("musicListDormir");
 const activeSongDormir = document.getElementById("activeSongDormir");
 const searchDormir = document.getElementById("searchDormir");
@@ -680,6 +713,7 @@ let currentAudio = null;
 let loopMode = false;
 let loopNueva = false;
 let loopHalloween = false;
+let loopNavidad = false;
 let loopDormir = false;
 let loopPendrives = false;
 let loopGTA = false;
@@ -691,6 +725,7 @@ let cancionesGTA = [];
 let audioList = [];
 let audioListNueva = [];
 let audioListHalloween = [];
+let audioListNavidad = [];
 let audioListDormir = [];
 let audioListPendrives = [];
 let audioListGTA = [];
@@ -711,6 +746,7 @@ function stopOtherAudios(audio) {
     ...audioList,
     ...audioListNueva,
     ...audioListHalloween,
+    ...audioListNavidad,
     ...audioListDormir,
     ...audioListPendrives,
     ...audioListGTA
@@ -831,6 +867,7 @@ function showTab(tab) {
   const esActual = tab === "actual";
   const esNueva = tab === "nueva";
   const esHalloween = tab === "halloween";
+  const esNavidad = tab === "navidad";
   const esDormir = tab === "dormir";
   const esPendrives = tab === "pendrives";
   const esGTA = tab === "gta";
@@ -838,6 +875,7 @@ function showTab(tab) {
   document.getElementById("tabActual").hidden = !esActual;
   document.getElementById("tabNueva").hidden = !esNueva;
   document.getElementById("tabHalloween").hidden = !esHalloween;
+  document.getElementById("tabNavidad").hidden = !esNavidad;
   document.getElementById("tabDormir").hidden = !esDormir;
   document.getElementById("tabPendrives").hidden = !esPendrives;
   document.getElementById("tabGTA").hidden = !esGTA;
@@ -850,6 +888,9 @@ function showTab(tab) {
 
   document.getElementById("tabBtnHalloween")
     .classList.toggle("active", esHalloween);
+
+  document.getElementById("tabBtnNavidad")
+    .classList.toggle("active", esNavidad);
 
   document.getElementById("tabBtnDormir")
     .classList.toggle("active", esDormir);
@@ -871,6 +912,10 @@ function showTab(tab) {
 
   if (esHalloween && !musicListHalloween.children.length) {
     renderHalloween(searchHalloween.value);
+  }
+
+  if (esNavidad && !musicListNavidad.children.length) {
+    renderNavidad(searchNavidad.value);
   }
 }
 
@@ -1030,6 +1075,54 @@ document.getElementById("loopHalloween").onclick = event => {
   audioListHalloween.forEach(audio => {
     audio.loop = loopHalloween;
   });
+};
+
+/* =====================================================
+   NAVIDAD
+   ===================================================== */
+
+function renderNavidad(filtro = "") {
+  musicListNavidad.innerHTML = "";
+  audioListNavidad = [];
+
+  const filtradas = cancionesNavidad.filter(c =>
+    c.titulo.toLocaleLowerCase().includes(filtro.toLocaleLowerCase()) ||
+    c.archivo.toLocaleLowerCase().includes(filtro.toLocaleLowerCase())
+  );
+
+  estadoNavidad.textContent =
+    `${filtradas.length} de ${cancionesNavidad.length} canciones de Navidad`;
+
+  if (!filtradas.length) {
+    musicListNavidad.innerHTML =
+      '<p class="message">No hay canciones que coincidan con la búsqueda.</p>';
+    return;
+  }
+
+  filtradas.forEach(cancion => {
+    const audio = makePlayer(
+      musicListNavidad,
+      cancion.archivo,
+      cancion.titulo,
+      () => loopNavidad,
+      message => {
+        activeSongNavidad.textContent = message
+          ? (message.startsWith("No se pudo")
+              ? message
+              : "🎄 Reproduciendo: " + message)
+          : "Ninguna canción seleccionada";
+      }
+    );
+    audioListNavidad.push(audio);
+  });
+}
+
+searchNavidad.oninput = event => renderNavidad(event.target.value);
+document.getElementById("reloadNavidad").onclick = () => renderNavidad(searchNavidad.value);
+document.getElementById("loopNavidad").onclick = event => {
+  loopNavidad = !loopNavidad;
+  event.currentTarget.textContent = `LOOP NAVIDAD: ${loopNavidad ? "ON" : "OFF"}`;
+  audioListNavidad.forEach(audio => audio.loop = loopNavidad);
 };
 
 /* =====================================================
@@ -1267,6 +1360,7 @@ volume.oninput = event => {
     ...audioList,
     ...audioListNueva,
     ...audioListHalloween,
+    ...audioListNavidad,
     ...audioListDormir,
     ...audioListPendrives,
     ...audioListGTA
