@@ -276,6 +276,11 @@ h1 { text-align: center; margin: 0; }
     🎃 Halloween
   </button>
 
+  <button class="tab" id="tabBtnNavidad"
+          onclick="showTab('navidad')">
+    🎄 Navidad
+  </button>
+
   <button class="tab" id="tabBtnDormir"
           onclick="showTab('dormir')">
     🌙 Música para dormir
@@ -375,6 +380,25 @@ h1 { text-align: center; margin: 0; }
   <div class="indicator" id="activeSongHalloween">
     Ninguna canción seleccionada
   </div>
+</section>
+
+<!-- NAVIDAD -->
+<section id="tabNavidad" hidden>
+  <h2>🎄 Música de Navidad</h2>
+  <p class="help">
+    Música navideña. Añade los archivos MP3 a la carpeta music/navidad/
+    de GitHub y aparecerán en esta sección.
+  </p>
+  <div class="search">
+    <input id="searchNavidad" placeholder="Buscar música de Navidad...">
+  </div>
+  <div class="controls">
+    <button id="reloadNavidad">🔄 Actualizar lista</button>
+    <button id="loopNavidad">LOOP NAVIDAD: OFF</button>
+  </div>
+  <div id="estadoNavidad" class="message">🎄 Preparando la lista de Navidad...</div>
+  <div class="music-list" id="musicListNavidad"></div>
+  <div class="indicator" id="activeSongNavidad">Ninguna canción seleccionada</div>
 </section>
 
 <!-- MÚSICA PARA DORMIR -->
@@ -629,6 +653,9 @@ const cancionesHalloween = [
   "xabirain.mp3",
 ];
 
+// Se rellena automáticamente con TODOS los archivos de music/navidad/ en GitHub.
+let cancionesNavidad = [];
+
 /* =====================================================
    MÚSICA PARA DORMIR Y RELAJARSE
    ===================================================== */
@@ -661,6 +688,11 @@ const activeSongHalloween = document.getElementById("activeSongHalloween");
 const searchHalloween = document.getElementById("searchHalloween");
 const estadoHalloween = document.getElementById("estadoHalloween");
 
+const musicListNavidad = document.getElementById("musicListNavidad");
+const activeSongNavidad = document.getElementById("activeSongNavidad");
+const searchNavidad = document.getElementById("searchNavidad");
+const estadoNavidad = document.getElementById("estadoNavidad");
+
 const musicListDormir = document.getElementById("musicListDormir");
 const activeSongDormir = document.getElementById("activeSongDormir");
 const searchDormir = document.getElementById("searchDormir");
@@ -680,6 +712,7 @@ let currentAudio = null;
 let loopMode = false;
 let loopNueva = false;
 let loopHalloween = false;
+let loopNavidad = false;
 let loopDormir = false;
 let loopPendrives = false;
 let loopGTA = false;
@@ -691,6 +724,7 @@ let cancionesGTA = [];
 let audioList = [];
 let audioListNueva = [];
 let audioListHalloween = [];
+let audioListNavidad = [];
 let audioListDormir = [];
 let audioListPendrives = [];
 let audioListGTA = [];
@@ -711,6 +745,7 @@ function stopOtherAudios(audio) {
     ...audioList,
     ...audioListNueva,
     ...audioListHalloween,
+    ...audioListNavidad,
     ...audioListDormir,
     ...audioListPendrives,
     ...audioListGTA
@@ -831,6 +866,7 @@ function showTab(tab) {
   const esActual = tab === "actual";
   const esNueva = tab === "nueva";
   const esHalloween = tab === "halloween";
+  const esNavidad = tab === "navidad";
   const esDormir = tab === "dormir";
   const esPendrives = tab === "pendrives";
   const esGTA = tab === "gta";
@@ -838,6 +874,7 @@ function showTab(tab) {
   document.getElementById("tabActual").hidden = !esActual;
   document.getElementById("tabNueva").hidden = !esNueva;
   document.getElementById("tabHalloween").hidden = !esHalloween;
+  document.getElementById("tabNavidad").hidden = !esNavidad;
   document.getElementById("tabDormir").hidden = !esDormir;
   document.getElementById("tabPendrives").hidden = !esPendrives;
   document.getElementById("tabGTA").hidden = !esGTA;
@@ -850,6 +887,9 @@ function showTab(tab) {
 
   document.getElementById("tabBtnHalloween")
     .classList.toggle("active", esHalloween);
+
+  document.getElementById("tabBtnNavidad")
+    .classList.toggle("active", esNavidad);
 
   document.getElementById("tabBtnDormir")
     .classList.toggle("active", esDormir);
@@ -871,6 +911,10 @@ function showTab(tab) {
 
   if (esHalloween && !musicListHalloween.children.length) {
     renderHalloween(searchHalloween.value);
+  }
+
+  if (esNavidad && !musicListNavidad.children.length) {
+    cargarNavidad();
   }
 }
 
@@ -1030,6 +1074,90 @@ document.getElementById("loopHalloween").onclick = event => {
   audioListHalloween.forEach(audio => {
     audio.loop = loopHalloween;
   });
+};
+
+/* =====================================================
+   NAVIDAD
+   ===================================================== */
+
+function renderNavidad(filtro = "") {
+  musicListNavidad.innerHTML = "";
+  audioListNavidad = [];
+
+  const filtradas = cancionesNavidad.filter(c =>
+    c.titulo.toLocaleLowerCase().includes(filtro.toLocaleLowerCase()) ||
+    c.archivo.toLocaleLowerCase().includes(filtro.toLocaleLowerCase())
+  );
+
+  estadoNavidad.textContent =
+    `${filtradas.length} de ${cancionesNavidad.length} archivos de Navidad`;
+
+  if (!filtradas.length) {
+    musicListNavidad.innerHTML = cancionesNavidad.length
+      ? '<p class="message">No hay canciones que coincidan con la búsqueda.</p>'
+      : '<p class="message">No se han encontrado archivos. Comprueba que has subido los MP3 a music/navidad/ en GitHub.</p>';
+    return;
+  }
+
+  filtradas.forEach(cancion => {
+    const audio = makePlayer(
+      musicListNavidad,
+      cancion.archivo,
+      cancion.titulo,
+      () => loopNavidad,
+      message => {
+        activeSongNavidad.textContent = message
+          ? (message.startsWith("No se pudo")
+              ? message
+              : "🎄 Reproduciendo: " + message)
+          : "Ninguna canción seleccionada";
+      }
+    );
+    audioListNavidad.push(audio);
+  });
+}
+
+async function cargarNavidad() {
+  estadoNavidad.textContent = "🎄 Buscando todos los archivos de music/navidad/ en GitHub...";
+  musicListNavidad.innerHTML = "";
+  try {
+    const respuesta = await fetch("https://api.github.com/repos/KenaiRedstoneMC/musica/contents/music/navidad", {
+      headers: { "Accept": "application/vnd.github+json" },
+      cache: "no-store"
+    });
+    if (!respuesta.ok) {
+      if (respuesta.status === 404) {
+        cancionesNavidad = [];
+        renderNavidad(searchNavidad.value);
+        estadoNavidad.textContent = "La carpeta music/navidad/ todavía no existe en GitHub. Sube allí toda la carpeta navidad.";
+        return;
+      }
+      throw new Error("GitHub respondió " + respuesta.status);
+    }
+    const archivos = await respuesta.json();
+    cancionesNavidad = archivos
+      .filter(item => item.type === "file" && /\.(mp3|m4a|ogg|wav|flac)$/i.test(item.name))
+      .map(item => ({
+        archivo: "navidad/" + item.name,
+        titulo: item.name.replace(/\.(mp3|m4a|ogg|wav|flac)$/i, "")
+      }))
+      .sort((a, b) => a.titulo.localeCompare(b.titulo, "es", { numeric: true, sensitivity: "base" }));
+
+    renderNavidad(searchNavidad.value);
+    if (!cancionesNavidad.length) {
+      estadoNavidad.textContent = "La carpeta existe, pero no contiene archivos de audio compatibles.";
+    }
+  } catch (error) {
+    estadoNavidad.textContent = "No se pudo cargar la carpeta de Navidad: " + error.message;
+  }
+}
+
+searchNavidad.oninput = event => renderNavidad(event.target.value);
+document.getElementById("reloadNavidad").onclick = () => cargarNavidad();
+document.getElementById("loopNavidad").onclick = event => {
+  loopNavidad = !loopNavidad;
+  event.currentTarget.textContent = `LOOP NAVIDAD: ${loopNavidad ? "ON" : "OFF"}`;
+  audioListNavidad.forEach(audio => audio.loop = loopNavidad);
 };
 
 /* =====================================================
@@ -1202,7 +1330,15 @@ async function cargarGTA() {
         return ruta.startsWith(carpeta + "/") && /\.(mp3|m4a|ogg|wav)$/i.test(item.path);
       })
       .map(item => ({ archivo: item.path, titulo: item.path.split("/").pop().replace(/\.(mp3|m4a|ogg|wav)$/i, "") }))
-      .sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
+      .sort((a, b) => {
+        // Fijar esta canción arriba independientemente de la extensión o mayúsculas.
+        const idDestacado = "[c9b5K6QBm-k]";
+        const aDestacada = a.titulo.toLocaleLowerCase("es").includes(idDestacado.toLocaleLowerCase("es"));
+        const bDestacada = b.titulo.toLocaleLowerCase("es").includes(idDestacado.toLocaleLowerCase("es"));
+        if (aDestacada && !bDestacada) return -1;
+        if (!aDestacada && bDestacada) return 1;
+        return a.titulo.localeCompare(b.titulo, "es");
+      });
 
     gtaCargado = true;
     renderGTA(searchGTA.value);
@@ -1259,6 +1395,7 @@ volume.oninput = event => {
     ...audioList,
     ...audioListNueva,
     ...audioListHalloween,
+    ...audioListNavidad,
     ...audioListDormir,
     ...audioListPendrives,
     ...audioListGTA
@@ -1273,6 +1410,7 @@ volume.oninput = event => {
 
 renderSongs();
 renderNuevaMusica();
+cargarNavidad();
 showTab("nueva");
 </script>
 </body>
